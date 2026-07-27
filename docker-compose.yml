@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # 1. The PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: zks-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: zks_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # 2. Your Go Backend
+  backend:
+    image: zks-backend-image
+    build: ./zks-backend # <-- Add this line (adjust the path if your folder is named differently)
+    container_name: zks-backend
+    ports:
+      - "8080:8080"
+    environment:
+      # These must match how your Go app reads its database connection!
+      # If your Go app hardcoded "localhost", you will need to change it 
+      # to use environment variables or point directly to "db" instead of localhost.
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=password
+      - DB_NAME=zks_db
+    depends_on:
+      - db
+
+  # 3. Your React/Vite Frontend
+  frontend:
+    image: zks-frontend-image
+    container_name: zks-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+# This ensures your database data isn't wiped out every time you restart the container
+volumes:
+  pgdata:
